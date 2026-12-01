@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf3fb">
+<title>فلوسي</title>
+<style>
+:root{--blue:#477da8;--deep:#244e70;--pale:#eaf3fb;--ink:#20384c;--muted:#71869a;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:var(--ink);font-family:Arial,Tahoma,sans-serif}
+header{padding:25px 20px 20px;background:linear-gradient(140deg,#dcecf8,#f4f8fc);border-radius:0 0 28px 28px}
+.brand{font-size:25px;font-weight:800;color:var(--deep)}.sub{color:var(--muted);font-size:13px;margin-top:6px}
+.balance{margin-top:18px;background:linear-gradient(135deg,#477da8,#2d5c82);color:white;padding:18px;border-radius:20px;box-shadow:0 8px 22px #345f8025}
+.balance small{opacity:.85}.balance strong{display:block;font-size:29px;margin:8px 0}
+.stats{display:flex;gap:10px;margin-top:12px}.stat{flex:1;background:#ffffff20;padding:10px;border-radius:12px;font-size:12px}.stat b{display:block;font-size:16px;margin-top:5px}
+main{padding:18px}.section-title{font-weight:800;font-size:17px;margin:8px 2px 13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.tile{background:white;border:1px solid #e5edf4;border-radius:17px;padding:16px 13px;min-height:94px;text-align:right;box-shadow:0 4px 14px #294f6b08}
+.tile .emoji{font-size:23px}.tile b{display:block;margin-top:8px;font-size:14px}.tile small{color:var(--muted)}
+button{border:0;background:var(--blue);color:white;padding:12px 16px;border-radius:12px;font-weight:bold;font-size:14px}
+.secondary{background:#e7f0f8;color:var(--deep)}.topline{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}
+#detail{display:none;padding:18px}#items{display:grid;gap:10px;margin-top:15px}
+.item{background:white;border:1px solid #e5edf4;border-radius:15px;padding:14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item small{display:block;color:var(--muted);margin-top:5px}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:8px;font-size:12px}
+.empty{background:white;border-radius:15px;padding:25px;text-align:center;color:var(--muted)}
+input{width:100%;padding:13px;border:1px solid #d7e3ed;border-radius:12px;margin:7px 0;font-size:15px}
+.form{background:white;border-radius:17px;padding:14px;margin-top:12px}.form label{font-size:13px;color:var(--muted)}
+footer{text-align:center;color:#91a2b1;font-size:11px;padding:20px}
+</style></head>
+<body>
+<header>
+ <div class="brand">فلوسي</div><div class="sub">رتّب فلوسك والتزاماتك بسهولة</div>
+ <div class="balance"><small>الرصيد المحسوب</small><strong id="balance">0 د.ع</strong>
+ <div class="stats"><div class="stat">إجمالي الدخل<b id="income">0</b></div><div class="stat">إجمالي المصروف<b id="expense">0</b></div></div></div>
+</header>
+<main id="home">
+ <div class="section-title">أقسامك المالية</div>
+ <div class="grid" id="grid"></div>
+</main>
+<section id="detail">
+ <div class="topline"><button class="secondary" onclick="goHome()">رجوع</button><b id="heading"></b></div>
+ <div class="form">
+  <label>اسم العملية أو الملاحظة</label><input id="name" placeholder="مثلاً: فاتورة شهر كانون الأول">
+  <label>المبلغ بالدينار العراقي</label><input id="amount" type="number" min="0" inputmode="numeric" placeholder="المبلغ">
+  <label>التاريخ</label><input id="date" type="date">
+  <button onclick="addItem()">إضافة</button>
+ </div>
+ <div id="items"></div>
+</section>
+<footer>فلوسي • بياناتك محفوظة على هذا الجهاز</footer>
+<script>
+const sections=[
+ ['water','💧','الماء'],['electric','⚡','الكهرباء'],['generator','🔌','المولدة'],['internet','📶','الإنترنت'],
+ ['rent','🏠','الإيجار'],['bills','🧾','فواتير أخرى'],['groups','🤝','الجمعيات'],['installments','📅','الأقساط'],
+ ['debts','💳','الديون'],['expenses','🛍️','المصروفات'],['income','💰','الدخل']
+];
+let data=JSON.parse(localStorage.getItem('flousi_app_v1')||'[]'), current=null;
+const fmt=n=>new Intl.NumberFormat('en-US').format(Number(n)||0)+' د.ع';
+function save(){localStorage.setItem('flousi_app_v1',JSON.stringify(data));render()}
+function render(){
+ let inc=data.filter(x=>x.type==='income'||x.type==='in').reduce((s,x)=>s+x.amount,0);
+ let out=data.filter(x=>x.type!=='income'&&x.type!=='in').reduce((s,x)=>s+x.amount,0);
+ document.getElementById('balance').textContent=fmt(inc-out);
+ document.getElementById('income').textContent=fmt(inc);document.getElementById('expense').textContent=fmt(out);
+ document.getElementById('grid').innerHTML=sections.map(s=>`<button class="tile" style="color:var(--ink);background:white" onclick="openSection('${s[0]}')"><span class="emoji">${s[1]}</span><b>${s[2]}</b><small>${data.filter(x=>x.type===s[0]).length} عملية</small></button>`).join('');
+ if(current) showItems();
+}
+function openSection(id){current=id;let s=sections.find(x=>x[0]===id);document.getElementById('heading').textContent=s[1]+' '+s[2];document.getElementById('home').style.display='none';document.getElementById('detail').style.display='block';document.getElementById('date').value=new Date().toISOString().slice(0,10);showItems()}
+function goHome(){current=null;document.getElementById('detail').style.display='none';document.getElementById('home').style.display='block';render()}
+function addItem(){let n=document.getElementById('name').value.trim(),a=Number(document.getElementById('amount').value),d=document.getElementById('date').value;if(!n||!a||a<0){alert('اكتب الاسم والمبلغ بشكل صحيح');return}data.push({id:Date.now(),type:current,name:n,amount:a,date:d,paid:false});document.getElementById('name').value='';document.getElementById('amount').value='';save()}
+function showItems(){let arr=data.filter(x=>x.type===current);document.getElementById('items').innerHTML=arr.length?arr.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small>${fmt(x.amount)} • ${x.date||''} • ${x.paid?'مدفوع':'غير مدفوع'}</small></div><div class="actions"><button class="secondary" onclick="togglePaid(${x.id})">${x.paid?'إلغاء الدفع':'تم الدفع'}</button><button style="background:#f6e8e8;color:#9c4444" onclick="removeItem(${x.id})">حذف</button></div></div>`).join(''):'<div class="empty">ماكو عمليات بهذا القسم بعد. أضف أول عملية من الأعلى.</div>'}
+function togglePaid(id){let x=data.find(x=>x.id===id);x.paid=!x.paid;save()}
+function removeItem(id){if(confirm('تريد تحذف هذه العملية؟')){data=data.filter(x=>x.id!==id);save()}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+</script></body></html>
